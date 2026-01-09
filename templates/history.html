@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>History | Weather App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <!-- Profile Dropdown -->
+  <header>
+    <div class="dropdown">
+      <button class="dropbtn">👤 {{ username }}</button>
+      <div class="dropdown-content">
+        <a href="/">🏠 Dashboard</a>
+        <a href="#" onclick="toggleTheme()">🌓 Toggle Theme</a>
+        <a href="/logout" onclick="showToast('Logged out successfully')">🚪 Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <h1>📜 Search History</h1>
+
+    {% if history %}
+      <table style="width:100%; text-align:left; border-collapse: collapse;">
+        <tr>
+          <th>City</th>
+          <th>Temp (°C)</th>
+          <th>Description</th>
+          <th>Date</th>
+        </tr>
+        {% for h in history %}
+        <tr>
+          <td>{{ h[0] }}</td>
+          <td>{{ h[1] }}</td>
+          <td>{{ h[2] }}</td>
+          <td>{{ h[3] }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <br>
+      <form action="/reset_history" method="POST">
+        <button type="submit" style="background:red; color:white;">🗑 Reset History</button>
+      </form>
+    {% else %}
+      <p>No history found.</p>
+    {% endif %}
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div class="animated-bg"></div>
+
+<script>
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.innerText = message;
+    toast.className = 'toast show';
+    setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3000);
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>

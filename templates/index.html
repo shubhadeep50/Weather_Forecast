@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>🌤 Weather App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- === HEADER / PROFILE DROPDOWN === -->
+  <header>
+    <div class="dropdown">
+      <button class="dropbtn">👤 {{ username }}</button>
+      <div class="dropdown-content">
+        <a href="/history">📜 History</a>
+        <a href="#" onclick="toggleTheme()">🌓 Toggle Theme</a>
+        <a href="/logout" onclick="showToast('Logged out successfully')">🚪 Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- === MAIN CONTAINER === -->
+  <div class="container">
+    <h1>🌍 Weather Dashboard</h1>
+    
+    <input id="cityInput" placeholder="Enter a city..." />
+    <button onclick="fetchWeather()">Search</button>
+    <button onclick="getLocation()">📍 Use My Location</button>
+
+    <!-- WEATHER DISPLAY BOX -->
+    <div id="weatherBox" class="weather-box" style="display:none;">
+      <h2 id="cityName"></h2>
+      <img id="weatherIcon" />
+      <p><strong>Temperature:</strong> <span id="temperature"></span>°C</p>
+      <p><strong>Description:</strong> <span id="description"></span></p>
+    </div>
+
+    <!-- TEMPERATURE GRAPH -->
+    <canvas id="tempChart" width="400" height="200" style="display:none;"></canvas>
+  </div>
+
+  <!-- === TOAST ALERT === -->
+  <div id="toast" class="toast"></div>
+
+  <!-- === ANIMATED BACKGROUND === -->
+  <div class="animated-bg"></div>
+
+<script>
+  let chartInstance = null;
+
+  function fetchWeather() {
+    const city = document.getElementById('cityInput').value;
+    if (!city) {
+      showToast('Please enter a city!');
+      return;
+    }
+
+    fetch('/weather', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ city })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.error) {
+        showToast(data.error);
+      } else {
+        updateUI(data.weather, data.forecast);
+      }
+    });
+  }
+
+  function getLocation() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        fetch('/weather', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ lat: pos.coords.latitude, lon: pos.coords.longitude })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            showToast(data.error);
+          } else {
+            updateUI(data.weather, data.forecast);
+          }
+        });
+      });
+    } else {
+      showToast('Geolocation not supported!');
+    }
+  }
+
+  function updateUI(weather, forecast) {
+    document.getElementById('weatherBox').style.display = 'block';
+    document.getElementById('cityName').innerText = weather.city;
+    document.getElementById('temperature').innerText = weather.temperature;
+    document.getElementById('description').innerText = weather.description;
+    document.getElementById('weatherIcon').src = `https://openweathermap.org/img/wn/${weather.icon}@2x.png`;
+
+    // === CHART.JS GRAPH ===
+    const ctx = document.getElementById('tempChart').getContext('2d');
+    document.getElementById('tempChart').style.display = 'block';
+
+    if (chartInstance) {
+      chartInstance.destroy();
+    }
+
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: forecast.map(f => f.date),
+        datasets: [{
+          label: 'Forecast (°C)',
+          data: forecast.map(f => f.temp),
+          borderColor: '#4fc3f7',
+          fill: false,
+          tension: 0.3
+        }]
+      }
+    });
+  }
+
+  // === TOAST ALERT FUNCTION ===
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.innerText = message;
+    toast.className = 'toast show';
+    setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3000);
+  }
+
+  // === DARK/LIGHT THEME TOGGLE ===
+  function toggleTheme() {
+    const html = document.documentElement;
+    html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>
